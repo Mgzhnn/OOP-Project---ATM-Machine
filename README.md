@@ -134,7 +134,7 @@ Input rules:
 tests/run_tests.sh
 ```
 
-Builds the program with AddressSanitizer and UndefinedBehaviorSanitizer, runs 27 scripted sessions against `tests/sample.txt` (the example above), and checks balances, fees, ATM cash, history output, input-file errors, cancelling, and exiting at end of input. It fails on any mismatch or sanitizer report. Set `CXX` to choose the compiler.
+Builds the program with AddressSanitizer and UndefinedBehaviorSanitizer, runs 32 scripted sessions against `tests/sample.txt` (the example above), and checks balances, fees, ATM cash, history output, input-file errors, cancelling, and exiting at end of input. It fails on any mismatch or sanitizer report. Set `CXX` to choose the compiler.
 
 ## Project Structure
 

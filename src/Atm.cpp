@@ -493,6 +493,11 @@ bool Atm::deposit()
         }
 
         auto mainBills = parseBills(input);
+        const unsigned long long curBalance = getCurrentSession()->getAccount()->getBalance();
+        if (total > ULLONG_MAX - curBalance) {
+            print("invalid_amount");
+            return true;
+        }
         if (total < fee) {
             print("insufficient");
             return true;
@@ -760,13 +765,19 @@ bool Atm::transfer()
         else {fee = fee_nonprimary_to_nonprimary;}
     }
 
+    if (amount > ULLONG_MAX - toAcc->getBalance()) {
+        print("invalid_amount");
+        cout << endl;
+        return true;
+    }
+
     if (type == 1) {
         if (amount % 1000 != 0 || amount == 0) {
             if (language == "en") {
-                cout << "Invalid amount. Withdrawal must be a multiple of 1000 won (e.g., 1000, 5000, 10000, 50000).\n" << endl;
+                cout << "Invalid amount. Cash transfer must be a multiple of 1000 won (e.g., 1000, 5000, 10000, 50000).\n" << endl;
             }
             else {
-                cout << "유효하지 않은 금액입니다. 출금은 1000원 단위여야 합니다 (예: 1000, 5000, 10000, 50000).\n" << endl;
+                cout << "유효하지 않은 금액입니다. 현금 이체는 1000원 단위여야 합니다 (예: 1000, 5000, 10000, 50000).\n" << endl;
             }
             return true;
         }
@@ -801,8 +812,8 @@ bool Atm::transfer()
         string feeInput;
         array<int,4> feeBills{};
         while (true) {
-            int dummy = 0;
-            const CashResult result = insertCash(insertedFee, dummy, feeInput);
+            int feeCount = 0;
+            const CashResult result = insertCash(insertedFee, feeCount, feeInput);
             if (result == CashResult::cancelled) return true;
             if (result != CashResult::ok) continue;
 
@@ -811,6 +822,10 @@ bool Atm::transfer()
                 continue;
             }
 
+            if (cashCount + feeCount > 50) {
+                print("too_many_bills");
+                return true;
+            }
             feeBills = parseBills(feeInput);
             break;
         }
@@ -822,6 +837,11 @@ bool Atm::transfer()
         toAcc->deposit(amount);
     }
     else {
+        if (amount > ULLONG_MAX - fee) {
+            print("invalid_amount");
+            cout << endl;
+            return true;
+        }
         const unsigned long long total = amount + fee;
 
         if (language == "en") {

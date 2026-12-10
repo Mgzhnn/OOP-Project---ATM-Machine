@@ -102,5 +102,24 @@ check "empty admin card rejected" "$(has 'Card number cannot be empty.' && has '
 run "${ADMIN}/UseATM\n1\n2\n22223333\n4321\n2\n2\n취소\n5\n/Exit\n"
 check "Korean cancel" "$(has '수표가 입금되지 않았습니다.'; echo $?)"
 
+# --- regression: early-exit on bad ATM #2 must not leak ATM #1
+bad_file second_atm_neg_cash \
+    "2 1 2\nKB\nShinhan\nKB A 100-1 5 111 1\nKB 123456 Single Unilingual 1 1 1 1\nKB 654321 Single Unilingual 1 -1 1 1\n" \
+    'ATM #2 has a negative bill count'
+printf '%b' "2 1 2\nKB\nShinhan\nKB A 100-1 5 111 1\nKB 123456 Single Unilingual 1 1 1 1\nWoori 654321 Single Unilingual 1 1 1 1\n" > second_atm_bad_bank.txt
+run "second_atm_bad_bank.txt\n"
+check "input file: second_atm_bad_bank (no leak)" "$(has 'belongs to unknown bank "Woori"' && [ $CODE -eq 1 ]; echo $?)"
+
+# --- regression: cash transfer non-1000 error wording and combined 50-bill limit
+run "${ALICE}4\n1\n300-333\n1500\n5\n/Exit\n"
+check "cash transfer wording" "$(has 'Cash transfer must be a multiple of 1000 won' && lacks 'Withdrawal must be' && [ $CODE -eq 0 ]; echo $?)"
+run "${ALICE}4\n1\n300-333\n50000\n0 0 0 50\n0 0 0 2\n5\n/\n/Exit\n"
+check "cash transfer combined 50-bill limit" "$(has 'Maximum 50 bills per transaction.' && has "$START_CASH" && lacks 'Transfer of' && [ $CODE -eq 0 ]; echo $?)"
+
+# --- regression: overflow guard on cash deposit and transfer near ULLONG_MAX
+printf '%b' "1 2 1\nKB\nKB MaxUser 100-1 18446744073709551000 1111 1234\nKB Sender 100-2 50000 2222 1234\nKB 123456 Single Unilingual 10 10 10 10\n" > overflow.txt
+run "overflow.txt\n0\n9999\nadminpw\nno\n/UseATM\n0\n1111\n1234\n2\n1\n0 0 0 1\n5\n/UseATM\n0\n2222\n1234\n4\n2\n100-1\n1000\n5\n/\n/Exit\n"
+check "balance overflow guards" "$(has 'Invalid amount entered.' && has 'Balance: 18446744073709551000' && has 'Balance: 50000' && [ $CODE -eq 0 ]; echo $?)"
+
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]

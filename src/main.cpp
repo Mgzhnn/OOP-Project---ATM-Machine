@@ -84,6 +84,7 @@ int main() {
     vector<Bank*> banks;
     vector<unique_ptr<Bank>> ownership;
     vector<Atm*> atms;
+    vector<unique_ptr<Atm>> atmOwnership;
 
     for (int i = 0; i < bankCount; i++) {
         string bankName;
@@ -185,35 +186,35 @@ int main() {
         }
 
         if (!validSerial) {
-            for (Atm* loaded : atms) delete loaded;
             return 1;
         }
 
 
         Bank* primaryBank = banksMap[bankName];
-        Atm* atm = nullptr;
+        unique_ptr<Atm> atm;
 
         if (type1 == "Single" && type2 == "Unilingual") {
-            atm = new SingleUnilingual(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
+            atm = make_unique<SingleUnilingual>(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
         }
         else if (type1 == "Single" && type2 == "Bilingual") {
-            atm = new SingleBilingual(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
+            atm = make_unique<SingleBilingual>(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
         }
         else if (type1 == "Multi" && type2 == "Unilingual") {
-            atm = new MultiUnilingual(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
+            atm = make_unique<MultiUnilingual>(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
         }
         else if (type1 == "Multi" && type2 == "Bilingual") {
-            atm = new MultiBilingual(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
+            atm = make_unique<MultiBilingual>(serialNumber, primaryBank, banks, won1k, won5k, won10k, won50k);
         }
 
         if (!atm) {
             cerr << "Error: ATM #" << (i + 1) << " has unknown type \"" << type1 << " " << type2
                  << "\" (expected Single or Multi, then Unilingual or Bilingual)." << endl;
-            for (Atm* loaded : atms) delete loaded;
             return 1;
         }
-        atms.push_back(atm);
-        Atm::addAtm(atm);
+        Atm* atmPtr = atm.get();
+        atmOwnership.push_back(std::move(atm));
+        atms.push_back(atmPtr);
+        Atm::addAtm(atmPtr);
         cout << "ATM (" << serialNumber << ") loaded." << endl;
     }
 
@@ -352,10 +353,6 @@ int main() {
     }
     catch (const OurCin::InputClosed&) {
         cout << "\nInput closed. Exiting." << endl;
-    }
-
-    for (Atm* atm : atms) {
-        delete atm;
     }
 
     cout << "Execution is successful" << endl;
